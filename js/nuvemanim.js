@@ -86,7 +86,8 @@ html body #nuvem-tela .nt-nv,html body #nuvem-tela.nt-on .nt-nv{display:none}htm
 html body #nuvem-tela .nt-t{margin:20px 0 0}
 html body #nuvem-tela .nt-br{display:block;width:240px;height:4px;margin:16px auto 10px;border-radius:2px;background:var(--pt-tr);overflow:hidden}
 html body #nuvem-tela .nt-br>i{display:block;height:100%;width:0;min-width:2%;background:var(--pt-ac);border-radius:2px}
-html body #nuvem-tela .nt-nm{position:static;transform:none;margin:4px 0 0;order:2}
+html body #nuvem-tela .nt-nm{position:static;transform:none;margin:4px auto 0;text-align:center}
+html body #nuvem-tela .nt-tx,html body #nuvem-tela.nt-on .nt-tx{text-align:center}html body #nuvem-tela .nt-pc{display:block;text-align:center;margin:0 auto}
 `;
     document.head.appendChild(s);
   },
