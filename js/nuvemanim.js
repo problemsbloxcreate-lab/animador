@@ -74,13 +74,28 @@ html[data-tema="claro"] #nuvem-tela::before{background:radial-gradient(260px 260
 #nuvem-tela .nt-pc{font-size:13.5px;color:var(--pt-tx2);white-space:nowrap;max-width:60vw;overflow:hidden;text-overflow:ellipsis}#nuvem-tela .nt-pc b{color:var(--pt-tx);font-weight:600;font-variant-numeric:tabular-nums}
 #nuvem-tela .nt-nm{position:absolute;top:100%;left:50%;transform:translateX(-50%);width:max-content;max-width:60vw;margin-top:6px;font-size:12px;color:var(--pt-tx2)}
 @media (prefers-reduced-motion:reduce){#nuvem-tela::before{animation:none}}
-#nuvem-tela .nt-pc b{display:inline-block;min-width:2.6em;text-align:right;font-variant-numeric:tabular-nums}`;
+#nuvem-tela .nt-pc b{display:inline-block;min-width:2.6em;text-align:right;font-variant-numeric:tabular-nums}
+/* ===== CARREGAMENTO 3.0 · Margarida (07/12/2026): "Carregando da nuvem" igual a todas as telas do Estúdio: tema da pessoa, ícone (sem a nuvem de
+   bolinhas girando), nome, BARRA 240x4 e "% · passo". A % continua de onde a tela anterior parou (nunca volta). ===== */
+html body #nuvem-tela{--pt-tx:#f5f5f7;--pt-tx2:rgba(235,235,245,.64);--pt-ac:#3fd6f2;--pt-tr:rgba(255,255,255,.14);background:#151517}
+html[data-tema="claro"] body #nuvem-tela{--pt-tx:#1d1d1f;--pt-tx2:rgba(60,60,67,.72);--pt-ac:#0a74c9;--pt-tr:rgba(0,0,0,.1);background:#f5f5f7}
+html body #nuvem-tela.nt-vidro{background:color-mix(in srgb,#151517 84%,transparent)}html[data-tema="claro"] body #nuvem-tela.nt-vidro{background:color-mix(in srgb,#f5f5f7 84%,transparent)}
+html[data-tema="claro"] body #nuvem-tela::before{background:radial-gradient(260px 260px at 50% calc(50% - 64px),color-mix(in srgb,var(--ep-cor,#3fd6f2) 16%,transparent),transparent 72%)}
+html body #nuvem-tela .nt-ic,html body #nuvem-tela.nt-on .nt-ic{margin:0}html body #nuvem-tela .nt-ic::before{display:none}
+html body #nuvem-tela .nt-nv,html body #nuvem-tela.nt-on .nt-nv{display:none}html body #nuvem-tela.nt-on .nt-ic img{opacity:1}
+html body #nuvem-tela .nt-t{margin:20px 0 0}
+html body #nuvem-tela .nt-br{display:block;width:240px;height:4px;margin:16px auto 10px;border-radius:2px;background:var(--pt-tr);overflow:hidden}
+html body #nuvem-tela .nt-br>i{display:block;height:100%;width:0;min-width:2%;background:var(--pt-ac);border-radius:2px}
+html body #nuvem-tela .nt-nm{position:static;transform:none;margin:4px 0 0;order:2}
+`;
     document.head.appendChild(s);
   },
   // prog: 'an' (Animador) ou 'at' (Ateliê) = o ícone do começo; o.titulo (no lugar de "Carregando da nuvem"), o.vidro (fundo desfocado
   // por cima do programa, para salvar/enviar/atualizar), o.indef (barra andando sem % até chegar um andamento de verdade)
   inicio(nome, prog = 'an', o = {}) {
     if (this.el) return; this.css(); this.alvo = 0; this.mostrado = 0; this.acabou = false;
+    // UMA BARRA SÓ (07/12/2026): durante a abertura, começa na % que a tela anterior mostrava (conferência de acesso ou a saída do menu) e só avança
+    this.base = 0; if (!o.vidro) { try { const pg = window.EstudioProgresso?.pct, j = JSON.parse(sessionStorage.getItem('ep-carga-cont') || 'null'), cont = j && Date.now() - j.t < 15000 && j.p > 0 && j.p < 96 ? j.p : 0; this.base = Math.min(90, Math.max(document.getElementById('turma-login') ? pg || 0 : 0, cont)); } catch { } }
     const EI = window.EstudioIcones, ic = EI ? EI.url(prog) : prog === 'at' ? 'icones/atelie.svg' : 'icones/icone-192.png';
     const el = this.el = document.createElement('div'); el.id = 'nuvem-tela'; el.setAttribute('role', 'progressbar'); el.setAttribute('aria-label', 'Carregando da nuvem');
     el.innerHTML = `<div class="nt-c"><div class="nt-ic"><img alt="" src="${esc(ic)}"></div>
@@ -103,7 +118,8 @@ html[data-tema="claro"] #nuvem-tela::before{background:radial-gradient(260px 260
   anda() { // a barra corre suave até o valor de verdade (sem pular)
     cancelAnimationFrame(this.raf); if (!this.el) return;
     this.mostrado += (this.alvo - this.mostrado) * .12; if (this.alvo - this.mostrado < .002) this.mostrado = this.alvo;
-    const p = Math.round(this.mostrado * 100); this.el.querySelector('.nt-br>i').style.width = (this.mostrado * 100).toFixed(1) + '%'; this.el.querySelector('.nt-pc b').textContent = p + '%'; this.el.style.setProperty('--ep-p', (this.mostrado * 100).toFixed(1));
+    const v = (this.base || 0) + (100 - (this.base || 0)) * this.mostrado, p = Math.round(v); this.el.querySelector('.nt-br>i').style.width = v.toFixed(1) + '%'; this.el.querySelector('.nt-pc b').textContent = p + '%'; this.el.style.setProperty('--ep-p', v.toFixed(1));
+    if (!this.el.classList.contains('nt-vidro')) { try { if (v >= 99.5) sessionStorage.removeItem('ep-carga-cont'); else sessionStorage.setItem('ep-carga-cont', JSON.stringify({ p: Math.round(v * 10) / 10, t: Date.now() })); } catch { } }
     this.raf = requestAnimationFrame(() => this.anda());
   },
   async fim(ok) {

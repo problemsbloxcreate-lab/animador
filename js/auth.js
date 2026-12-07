@@ -60,6 +60,18 @@ html[data-tema="claro"] #turma-login::before{background:radial-gradient(260px 26
 #turma-login .ep-pc b::after{content:" ·";color:var(--pt-tx2)}
 #turma-login .ep-pc b{display:inline-block!important;min-width:3.4em!important;text-align:right!important;font-variant-numeric:tabular-nums!important;white-space:nowrap} /* % com largura fixa: 9%, 97% e 100% não empurram a frase (pedido da dona, 12/11/2026) */
 #turma-login .ep-c{column-gap:5px!important} /* número e frase juntos, sem vão grande */
+/* ===== CARREGAMENTO 3.0 · Margarida (pedido da dona, 07/12/2026): o mesmo de todo o Estúdio. BARRA de progresso no lugar do anel, no TEMA da pessoa
+   (claro no claro, escuro no escuro), ícone, nome, barra 240x4 e "% · passo". A % vem do motor comum (EstudioProgresso) e continua a da tela anterior. ===== */
+html body #turma-login{background:#151517!important;--pt-tx:#f5f5f7!important;--pt-tx2:rgba(235,235,245,.64)!important;--pt-ac:#5cc4ff;--pt-tr:rgba(255,255,255,.14)}
+html[data-tema="claro"] body #turma-login,html[data-tema="claro"] #turma-login{background:#f5f5f7!important;--pt-tx:#1d1d1f!important;--pt-tx2:rgba(60,60,67,.72)!important;--pt-ac:#0a74c9;--pt-tr:rgba(0,0,0,.1)}
+html[data-tema="claro"] #turma-login::before{background:radial-gradient(260px 260px at 50% calc(50% - 64px),color-mix(in srgb,var(--ep-cor,#5cc4ff) 16%,transparent),transparent 72%)!important}
+html body #turma-login .ep-c .ep-lg,html body #turma-login .ep-c .ep-lg.ep-prog{margin:0!important}html body #turma-login .ep-lg::before{display:none!important}
+html body #turma-login .ep-nm{margin:20px 0 0!important;color:var(--pt-tx)!important}
+html body #turma-login .ep-br{display:block!important;grid-column:1/-1;justify-self:center;width:240px!important;height:4px!important;margin:16px 0 10px!important;padding:0!important;border:0!important;border-radius:2px!important;background:var(--pt-tr)!important;overflow:hidden!important}
+html body #turma-login .ep-br>i{display:block!important;height:100%!important;width:0;min-width:2%;background:var(--pt-ac)!important;border-radius:2px!important;transition:width .3s ease!important;animation:none!important}
+html body #turma-login.ep-erro .ep-br>i{background:#ff453a!important}
+html body #turma-login :is(.ep-nm,.ep-m,.ep-pc){text-shadow:none!important}
+
 #turma-login .ep-m,#turma-login:not(.ep-erro) .ep-m{display:block!important;justify-self:start;margin:0!important;font:400 13.5px "Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif!important;color:var(--pt-tx2)!important;text-shadow:none!important;max-width:60vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #turma-login.ep-erro .ep-pc{display:none!important}#turma-login.ep-erro .ep-m{grid-column:1/-1;justify-self:center;white-space:normal;color:var(--pt-tx)!important}
 #turma-login.ep-erro .ep-lg::before{background:color-mix(in srgb,#ff453a 70%,transparent)}
