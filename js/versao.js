@@ -19,7 +19,10 @@ const Versao = {
   async confere() {
     if (this.travado || Date.now() - (this._ult || 0) < 20000) return; this._ult = Date.now();
     const v = await this.le(); if (!v) return; if (!this.atual) { this.atual = v; return; }
-    if (v !== this.atual) { this.nova = v; const EC = window.EstudioConta?.versao; if (EC?.programaMudou) EC.programaMudou('/animador/versao.json'); }
+    // só avisa depois que a versão nova ficou parada 3 min: publicações seguidas viram um aviso só (pedido da dona, 07/12/2026)
+    if (v === this.atual) { this._pv = null; return; }
+    if (this._pv !== v) { this._pv = v; this._pt = Date.now(); return; } if (Date.now() - this._pt < 180000) return;
+    this.nova = v; const EC = window.EstudioConta?.versao; if (EC?.programaMudou) EC.programaMudou('/animador/versao.json');
   },
   // a trava só aparece quando a versão importa para os outros: trabalhando junto AO VIVO ou mexendo num personagem que está NA NUVEM.
   // Fora disso (projeto local, tela inicial) a versão nova fica esperando e trava quando entrar num desses (vê de 3 em 3 s).
