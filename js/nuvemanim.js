@@ -86,8 +86,8 @@ html body #nuvem-tela .nt-nv,html body #nuvem-tela.nt-on .nt-nv{display:none}htm
 html body #nuvem-tela .nt-t{margin:20px 0 0}
 html body #nuvem-tela .nt-br{display:block;width:240px;height:4px;margin:16px auto 10px;border-radius:2px;background:var(--pt-tr);overflow:hidden}
 html body #nuvem-tela .nt-br>i{display:block;height:100%;width:0;min-width:2%;background:var(--pt-ac);border-radius:2px}
-html body #nuvem-tela .nt-nm{position:static;transform:none;margin:4px auto 0;text-align:center}
-html body #nuvem-tela .nt-tx,html body #nuvem-tela.nt-on .nt-tx{text-align:center}html body #nuvem-tela .nt-pc{display:block;text-align:center;margin:0 auto}
+html body #nuvem-tela .nt-tx{position:relative}html body #nuvem-tela .nt-nm{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin:8px 0 0;text-align:center} /* o nome do projeto embaixo de tudo, sem empurrar: ícone, título e barra no MESMO lugar da tela de acesso */
+html body #nuvem-tela .nt-tx,html body #nuvem-tela.nt-on .nt-tx{text-align:center}html body #nuvem-tela .nt-pc{display:block;text-align:center;margin:0 auto;line-height:17px}
 `;
     document.head.appendChild(s);
   },
