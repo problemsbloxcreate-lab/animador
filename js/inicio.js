@@ -25,6 +25,9 @@
   { const bp = $('#h-pasta'); if (bp && !$('#h-org')) { const b = document.createElement('button'); b.className = 'ibtn'; b.id = 'h-org'; b.title = 'Organizar em pastas: Cenário, Personagens, Inserts, Letreiros, Efeitos (nada muda no vídeo; Ctrl+Z desfaz)'; bp.after(b); } poe('h-org', 'layers', '', () => App.organizarPastas()); }
   poe('t-ini', 'start', '', () => App.setQ(0)); poe('t-ant', 'prev', '', () => App.setQ(App.q - 1, { som: true })); poe('b-tocar', 'play', '', () => App.tocar()); TelaCheia.liga(); // TELA CHEIA da prévia (js/app.js), botão ao lado do play
   poe('t-prox', 'next', '', () => App.setQ(App.q + 1, { som: true })); poe('t-fim', 'end', '', () => App.setQ(Modelo.ultimoQuadro(App.P)));
+  /* VELOCIDADE DO PLAY (11/12/2026): seletor criado aqui, ao lado do "último quadro" (o index.html fica em cache) */
+  { const bf = $('#t-fim'); if (bf && !$('#t-vel')) { const s = document.createElement('select'); s.id = 't-vel'; s.setAttribute('aria-label', 'Velocidade do play'); s.style.cssText = 'width:72px;flex:none;padding:2px 6px;font-size:12px;margin-left:4px';
+    s.innerHTML = '<option value="0.5">0,5x</option><option value="1">1x</option><option value="1.5">1,5x</option><option value="2">2x</option><option value="pers">Personalizado…</option>'; bf.after(s); } App.ligaVel(); }
   poe('t-loop', 'loop', '', () => { Folha.loop = !Folha.loop; $('#t-loop').classList.toggle('on', Folha.loop); });
   poe('t-leve', 'bolt', 'Prévia leve', () => PreviaLeve.troca()); PreviaLeve.pintaBotao(); // PRÉVIA LEVE (js/acabamento.js)
   poe('t-chave', 'diamond', 'Chave', () => App.chaveAqui()); poe('t-tira', 'minus', 'Tirar', () => App.tiraChave());

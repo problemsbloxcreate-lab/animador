@@ -143,14 +143,15 @@ const Som = {
     out.sort((x, y) => x[0] - y[0]); const m = []; for (const r of out) { const u = m[m.length - 1]; if (u && r[0] - u[1] < .35) u[1] = Math.max(u[1], r[1]); else m.push([...r]); } return m;
   },
   // liga UM áudio no contexto ac a partir do segundo "desde" da timeline (t0 = hora do contexto em que "desde" toca)
-  fonte(ac, dest, P, a, b, desde, t0, falas) {
+  // r = velocidade do play (só a prévia; 11/12/2026): 1 segundo da timeline dura 1/r segundo de verdade. O Exportar chama sem r (= 1x)
+  fonte(ac, dest, P, a, b, desde, t0, falas, r = 1) {
     const fps = P.fps, ini = this.ini(a), tl0 = (a.de || 0) / fps, len = this.compr(a, b), fim = tl0 + len; if (!b || desde >= fim || len <= 0) return null;
-    const ja = Math.max(desde, tl0), when = t0 + (ja - desde), T = x => Math.max(when, t0 + (x - desde)), dentro = ja - tl0;
+    const ja = Math.max(desde, tl0), when = t0 + (ja - desde) / r, T = x => Math.max(when, t0 + (x - desde) / r), dentro = ja - tl0;
     let off = ini + dentro; if (a.loop) { const L = Math.max(.05, b.duration - ini); off = ini + (dentro % L); } else if (off >= b.duration) return null;
-    const src = ac.createBufferSource(), g = ac.createGain(), gf = ac.createGain(), gd = ac.createGain(); src.buffer = b;
+    const src = ac.createBufferSource(), g = ac.createGain(), gf = ac.createGain(), gd = ac.createGain(); src.buffer = b; if (r !== 1) src.playbackRate.value = r;
     if (a.loop) { src.loop = true; src.loopStart = ini; src.loopEnd = b.duration; }
     src.connect(gf).connect(gd).connect(g).connect(dest);
-    this.agenda(g, a, Math.round(ja * fps), when, fps);
+    this.agenda(g, a, Math.round(ja * fps), when, fps * r);
     // fades
     gf.gain.setValueAtTime(this.fade(a, ja, tl0, fim), when);
     if (+a.fi && ja < tl0 + +a.fi) gf.gain.linearRampToValueAtTime(this.fade(a, Math.min(fim, tl0 + +a.fi), tl0, fim), T(Math.min(fim, tl0 + +a.fi)));
@@ -161,22 +162,22 @@ const Som = {
       let v0 = 1; for (const [s1, e1] of falas) if (ja >= s1 && ja < e1) v0 = niv; gd.gain.setValueAtTime(v0, when);
       for (const [s1, e1] of falas) { if (e1 <= ja || s1 >= fim) continue; if (s1 > ja) { gd.gain.setValueAtTime(1, T(s1)); gd.gain.linearRampToValueAtTime(niv, T(s1) + .12); } gd.gain.setValueAtTime(niv, T(e1)); gd.gain.linearRampToValueAtTime(1, T(e1) + .25); }
     }
-    src.start(when, off); src.stop(when + (fim - ja)); return src;
+    src.start(when, off); src.stop(when + (fim - ja) / r); return src;
   },
   toca(q) {
-    this.para(); const P = App.P, ac = this.ac(); if (ac.state !== 'running') ac.resume().catch(() => { }); const t0 = ac.currentTime + .03, desde = q / P.fps, falas = this.falas(P);
-    this._toc = { P, t0, desde, falas };
+    this.para(); const P = App.P, ac = this.ac(); if (ac.state !== 'running') ac.resume().catch(() => { }); const t0 = ac.currentTime + .03, desde = q / P.fps, falas = this.falas(P), r = App.vel || 1;
+    this._toc = { P, t0, desde, falas, r };
     for (const a of P.audios || []) { if (!this.ouve(P, a)) continue; const b = this.buf.get(a.arq);
-      if (b) { const s = this.fonte(ac, this.saida(ac), P, a, b, desde, t0, falas); if (s) this.fontes.push(s); } else this.decod(a.arq).then(x => { if (x) this.junta(a.arq); }); }
+      if (b) { const s = this.fonte(ac, this.saida(ac), P, a, b, desde, t0, falas, r); if (s) this.fontes.push(s); } else this.decod(a.arq).then(x => { if (x) this.junta(a.arq); }); }
   },
   // um som que terminou de abrir com o play já andando: entra no ponto em que a animação está
   junta(arq) {
-    const T = this._toc, b = this.buf.get(arq); if (!T || !b || !App.tocando || T.P !== App.P) return; const ac = this.ac(), t = Math.max(ac.currentTime + .05, T.t0), desde = T.desde + (t - T.t0);
-    for (const a of T.P.audios || []) if (a.arq === arq && this.ouve(T.P, a)) { const s = this.fonte(ac, this.saida(ac), T.P, a, b, desde, t, T.falas); if (s) this.fontes.push(s); }
+    const T = this._toc, b = this.buf.get(arq); if (!T || !b || !App.tocando || T.P !== App.P) return; const ac = this.ac(), t = Math.max(ac.currentTime + .05, T.t0), desde = T.desde + (t - T.t0) * T.r;
+    for (const a of T.P.audios || []) if (a.arq === arq && this.ouve(T.P, a)) { const s = this.fonte(ac, this.saida(ac), T.P, a, b, desde, t, T.falas, T.r); if (s) this.fontes.push(s); }
   },
   // o segundo da timeline que está SAINDO NA CAIXA DE SOM agora (null = o som ainda não ligou). A imagem anda por este relógio:
   // antes ela andava pelo relógio da tela e o som (que demora um pouco para ligar) ficava atrasado
-  agora() { const T = this._toc, ac = this.ctx; if (!T || !ac || ac.state !== 'running') return null; const lat = ac.outputLatency || ac.baseLatency || 0, d = ac.currentTime - lat - T.t0; return T.desde + Math.max(0, d); },
+  agora() { const T = this._toc, ac = this.ctx; if (!T || !ac || ac.state !== 'running') return null; const lat = ac.outputLatency || ac.baseLatency || 0, d = ac.currentTime - lat - T.t0; return T.desde + Math.max(0, d) * (T.r || 1); },
   para() { for (const s of this.fontes) { try { s.stop(); } catch { } } this.fontes = []; this._toc = null; },
   // ao passar os quadros, toca o pedacinho daquele quadro (bom para acertar a boca)
   raspa(q) {

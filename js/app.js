@@ -195,12 +195,12 @@ const App = {
     }
     if (this.q >= Modelo.ultimoQuadro(this.P)) this.q = 0;
     this.tocando = true; $('#b-tocar').innerHTML = ic('pause', 15); Som.toca(this.q);
-    let t0 = performance.now(), modo = (this.P.audios || []).length ? 'espera' : 'tela'; const q0 = this.q, fps = this.P.fps;
+    let t0 = performance.now(), modo = (this.P.audios || []).length ? 'espera' : 'tela'; const q0 = this.q, fps = this.P.fps * (this.vel || 1); // vel: velocidade do play (só a prévia)
     const passo = () => {
       if (!this.tocando) return;
       // a imagem segue o relógio do SOM (o que está saindo na caixa de som); se o som não ligar em 0,4 s, anda pelo relógio da tela
       const s = Som.agora(), agora = performance.now(); let q;
-      if (s != null) { modo = 'som'; q = Math.floor(s * fps + 1e-6); }
+      if (s != null) { modo = 'som'; q = Math.floor(s * this.P.fps + 1e-6); } // Som.agora() já devolve o segundo da TIMELINE (com a velocidade)
       else if (modo === 'espera' && agora - t0 < 400) q = q0;
       else { if (modo !== 'tela') { t0 = agora - (this.q - q0) / fps * 1000; modo = 'tela'; } q = q0 + Math.floor((agora - t0) / 1000 * fps); }
       if (q > Modelo.ultimoQuadro(this.P)) { if (Folha.loop && !TelaCheia.ativo) { this.pausa(); this.q = 0; return this.tocar(); } this.pausa(); q = Modelo.ultimoQuadro(this.P); }
@@ -208,6 +208,28 @@ const App = {
       requestAnimationFrame(passo);
     };
     requestAnimationFrame(passo);
+  },
+  /* VELOCIDADE DO PLAY (pedido da dona, 11/12/2026): 0.5x, 1x, 1.5x, 2x ou personalizada (0.1x a 4x). Só a prévia: o Exportar sai sempre em 1x.
+     Fica guardada neste computador; mudar com o play andando continua do mesmo quadro. O som acompanha (fica mais grave ou mais agudo). */
+  vel: (() => { try { const v = +localStorage.getItem('anim-vel'); return v >= .1 && v <= 4 ? v : 1; } catch { return 1; } })(),
+  setVel(v) {
+    v = Math.round(clamp(+v || 1, .1, 4) * 100) / 100; this.vel = v; try { localStorage.setItem('anim-vel', String(v)); } catch { }
+    if (this.tocando) { this.pausa(); this.tocar(); } this.pintaVel();
+  },
+  pintaVel() {
+    const s = document.getElementById('t-vel'); if (!s) return; const PADR = ['0.5', '1', '1.5', '2'], v = String(this.vel);
+    let o = s.querySelector('option[data-pers]'); if (!PADR.includes(v)) { if (!o) { o = document.createElement('option'); o.dataset.pers = '1'; s.insertBefore(o, s.querySelector('option[value="pers"]')); } o.value = v; o.textContent = v.replace('.', ',') + 'x'; } else o?.remove();
+    s.value = v; s.title = `Velocidade do play: ${v.replace('.', ',')}x (só a prévia; o Exportar sai em 1x)`;
+  },
+  ligaVel() {
+    const s = document.getElementById('t-vel'); if (!s) return; this.pintaVel();
+    s.onchange = async () => {
+      if (s.value !== 'pers') return this.setVel(+s.value);
+      this.pintaVel(); // volta a mostrar a atual enquanto a janela está aberta
+      const r = await UI.prompt({ title: 'Velocidade personalizada', label: 'Quantas vezes mais rápido (de 0,1 a 4). Ex.: 0,75 ou 1,25', value: String(this.vel).replace('.', ','), ok: 'Usar', icon: 'clock' });
+      if (r == null) return; const v = +String(r).replace(',', '.').replace(/x$/i, '').trim();
+      if (!(v >= .1 && v <= 4)) return UI.toast('Use um número de 0,1 a 4', { kind: 'warn' }); this.setVel(v);
+    };
   },
   pausa() { if (!this.tocando) return; this.tocando = false; Som.para(); const b = $('#b-tocar'); if (b) b.innerHTML = ic('play', 15); Lado.pinta(); this.pinta(); }, // pinta: o quadro parado volta em resolução cheia (prévia leve)
 
