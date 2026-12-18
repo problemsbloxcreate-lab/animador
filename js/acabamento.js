@@ -247,13 +247,16 @@ const LuzBorda = {
     const ds = this.desloc(L), sx = ds.x * k, sy = ds.y * k, sig = (L.suave ?? 1.6) * k, mg = Math.ceil(Math.hypot(sx, sy) + sig * 3 + 3);
     const x0 = Math.max(0, xt0 - mg), y0 = Math.max(0, yt0 - mg), x1 = Math.min(W, xt1 + 1 + mg), y1 = Math.min(H, yt1 + 1 + mg), w = x1 - x0, h = y1 - y0, N = w * h;
     const al = new Float32Array(N); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) al[y * w + x] = p[((y + y0) * W + x + x0) * 4 + 3] / 255;
+    // EMENDAS ENTRE PEÇAS (pedido da dona, 18/12/2026: "riscos na bochecha da Clara"): onde duas peças se encostam o alfa fica entre 0,8 e 0,99 e a borda
+    // acendia ali dentro, como riscos. A luz lê o alfa "fechado" (até 0,75 conta como cheio); a borda de fora continua igual.
+    const alr = new Float32Array(N); for (let i = 0; i < N; i++) alr[i] = Math.min(1, al[i] / .75);
     // alfa do pixel que fica na direção do sol (fora da caixa = vazio); deslocamento fracionário = bilinear
     // BEIRA DA TELA (16/11/2026, pedido da dona): o que passa da beira do canvas conta como o personagem continuando (repete o alfa
     // da beira). Antes contava como vazio e o corte do personagem na beira (ex.: capa do Problems) acendia uma linha clara reta.
-    const amostra = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, at = (a, b) => { if (a + x0 < 0 || b + y0 < 0 || a + x0 >= W || b + y0 >= H) return al[Math.min(h - 1, Math.max(0, b)) * w + Math.min(w - 1, Math.max(0, a))]; return a < 0 || b < 0 || a >= w || b >= h ? 0 : al[b * w + a]; };
+    const amostra = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, at = (a, b) => { if (a + x0 < 0 || b + y0 < 0 || a + x0 >= W || b + y0 >= H) return alr[Math.min(h - 1, Math.max(0, b)) * w + Math.min(w - 1, Math.max(0, a))]; return a < 0 || b < 0 || a >= w || b >= h ? 0 : alr[b * w + a]; };
       if (!fx && !fy) return at(xi, yi); return at(xi, yi) * (1 - fx) * (1 - fy) + at(xi + 1, yi) * fx * (1 - fy) + at(xi, yi + 1) * (1 - fx) * fy + at(xi + 1, yi + 1) * fx * fy; };
     const f = Math.fround, b8 = new Uint8Array(N);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, a = al[i]; if (!a) continue; const des = amostra(x + sx, y + sy); b8[i] = Math.floor(f(f(Math.min(1, Math.max(0, f(a - des)))) * a) * 255); }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, a = al[i]; if (!a) continue; const des = amostra(x + sx, y + sy); b8[i] = Math.floor(f(f(Math.min(1, Math.max(0, f(alr[i] - des)))) * a) * 255); }
     this.desfoca(b8, w, h, sig);
     const c = this.cor(L.cor), fo = L.forca ?? .85, aq = L.aquece !== false ? this.AQUECE : [1, 1, 1], cf = [c[0] / 255 * fo, c[1] / 255 * fo, c[2] / 255 * fo];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
